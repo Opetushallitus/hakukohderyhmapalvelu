@@ -52,6 +52,7 @@ describe('Liitteiden muokkauksen takaraja (OY-5822)', () => {
     hakutapa: string,
     takaraja: Record<string, unknown> = {},
     parametritPuuttuvat = false,
+    kohdejoukko = 'haunkohdejoukko_23#1',
   ) => {
     cy.mockBrowserRequest({
       method: 'GET',
@@ -69,6 +70,7 @@ describe('Liitteiden muokkauksen takaraja (OY-5822)', () => {
       cy.route2('GET', `http://localhost/kouta-internal/haku/${hakuOid}`, {
         ...haku,
         hakutapaKoodiUri: hakutapa,
+        kohdejoukkoKoodiUri: kohdejoukko,
       }).as('haku')
     })
     return cy
@@ -102,6 +104,37 @@ describe('Liitteiden muokkauksen takaraja (OY-5822)', () => {
 
   beforeEach(() => {
     cy.resetMocks().then(() => cy.login())
+  })
+  ;['hakutapa_03#1', 'hakutapa_04#1'].forEach(hakutapa => {
+    ;['haunkohdejoukko_12#1', 'haunkohdejoukko_12#2'].forEach(kohdejoukko => {
+      it(`Estää kk-haun takarajattomuuden myös vanhalla lipulla: ${hakutapa}, ${kohdejoukko}`, () => {
+        avaaAsetukset(hakutapa, ilmanTakarajaa, false, kohdejoukko)
+        cy.get(eiTakarajaa).should('not.exist')
+        cy.get(priorisointi).click()
+        cy.get(save).should('be.disabled')
+        cy.get(
+          '[cypressid="haun-asetukset-liitteiden-muokkauksen-hakemuskohtainen-takaraja-kaytossa-radio-false-input"]',
+        ).click()
+        cy.get(save).should('not.be.disabled').click()
+        cy.wait('@saveParametrit')
+          .its('request.body')
+          .then(parseBody)
+          .then(body => {
+            expect(body).not.to.have.property(
+              'liitteidenMuokkausIlmanTakarajaa',
+            )
+            expect(body.PH_LMT).to.deep.equal({ value: 7 })
+            expect(
+              body.liitteidenMuokkauksenHakemuskohtainenTakarajaKaytossa,
+            ).to.equal(false)
+          })
+        cy.wait('@getParametrit')
+        cy.reload()
+        cy.wait('@getParametrit')
+        cy.get(eiTakarajaa).should('not.exist')
+        input.getInput(takarajaInput).should('have.value', '7')
+      })
+    })
   })
 
   hakutavat.forEach(({ nimi, koodi, sallittu }) => {
@@ -178,6 +211,7 @@ describe('Liitteiden muokkauksen takaraja (OY-5822)', () => {
       takarajat.forEach(({ nimi: takarajaNimi, parametrit }) => {
         it(`Poistaa takarajattomuuslipun takarajaa valittaessa: ${nimi}, ${takarajaNimi}`, () => {
           avaaAsetukset(koodi, ilmanTakarajaa).then(muutParametrit => {
+            cy.get(eiTakarajaa).should('have.attr', 'aria-checked', 'true')
             const hakemuskohtainen = takarajaNimi === 'hakemuskohtainen'
             const expected = {
               ...muutParametrit,

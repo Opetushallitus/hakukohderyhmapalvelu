@@ -417,8 +417,11 @@
                           :value parsed-orig-value}]}]]))
 
 (defn- liitteiden-takarajattomuus-sallittu? [haku]
-  (contains? #{"hakutapa_03" "hakutapa_04"}
-             (first (string/split (or (:hakutapaKoodiUri haku) "") #"#"))))
+  (let [kohdejoukko (first (string/split (or (:kohdejoukkoKoodiUri haku) "") #"#"))]
+    (and (not (string/blank? kohdejoukko))
+         (not= "haunkohdejoukko_12" kohdejoukko)
+         (contains? #{"hakutapa_03" "hakutapa_04"}
+                    (first (string/split (or (:hakutapaKoodiUri haku) "") #"#"))))))
 
 (defn- liitteiden-muokkauksen-takaraja [{:keys [haku-oid takarajaton-sallittu?]} yhteishaku?]
   (let [id-prefix              (get-id-prefix :haun-asetukset/liitteiden-muokkauksen-takaraja)
@@ -711,7 +714,7 @@
 (defn- haun-asetukset []
   (let [haku-oid  @(re-frame/subscribe [:haun-asetukset/selected-haku-oid])
         haku      @(re-frame/subscribe [:haun-asetukset/haku haku-oid])
-        takaraja-sallittu? (liitteiden-takarajattomuus-sallittu? haku)
+        takarajaton-sallittu? (liitteiden-takarajattomuus-sallittu? haku)
         lang      @(re-frame/subscribe [:lang])
         toinen-aste-yhteishaku? @(re-frame/subscribe [:haun-asetukset/toinen_aste_yhteishaku? haku-oid])
         kk? @(re-frame/subscribe [:haun-asetukset/kk? haku-oid])
@@ -722,7 +725,7 @@
                                       (not (nil? @(re-frame/subscribe [:haun-asetukset/haun-asetus haku-oid :haun-asetukset/hakukohteiden-maara-rajoitus]))))
                                   (not (nil? @(re-frame/subscribe [:haun-asetukset/haun-asetus haku-oid :haun-asetukset/hakukierros-paattyy])))
                                   (or (some? @(re-frame/subscribe [:haun-asetukset/haun-asetus haku-oid :haun-asetukset/liitteiden-muokkauksen-hakemuskohtainen-takaraja-kaytossa]))
-                                       (and takaraja-sallittu?
+                                       (and takarajaton-sallittu?
                                             (true? @(re-frame/subscribe [:haun-asetukset/haun-asetus haku-oid :haun-asetukset/liitteiden-muokkaus-ilman-takarajaa])))))
         id-prefix (str "haun-asetukset-" haku-oid)
         header-id (str id-prefix "-header")
@@ -778,7 +781,7 @@
        {:haku-oid haku-oid}]
       [liitteiden-muokkauksen-takaraja
        {:haku-oid haku-oid
-        :takarajaton-sallittu? takaraja-sallittu?} yhteishaku?]
+        :takarajaton-sallittu? takarajaton-sallittu?} yhteishaku?]
       [haun-asetus-aikavali-container
        {:haku-oid         haku-oid
         :required?        false
