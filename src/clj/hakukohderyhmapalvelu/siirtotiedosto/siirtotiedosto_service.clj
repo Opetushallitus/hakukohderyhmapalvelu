@@ -143,7 +143,7 @@
           (let [failed-data (-> new-siirtotiedosto-data
                                 (assoc :success false)
                                 (assoc :error-message (.getMessage e)))]
-            (log/error (str execution-id "Siirtotiedosto operation failed: ") e)
+            (log/error e (str execution-id "Siirtotiedosto operation failed: " (.getMessage e)))
             (siirtotiedosto-queries/update-siirtotiedosto-operation db failed-data)
             failed-data)))))
   )
