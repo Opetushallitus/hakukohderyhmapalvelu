@@ -1,7 +1,8 @@
 (ns hakukohderyhmapalvelu.json-logging
-  "JSON-muotoinen lokitus, yksi JSON-olio per rivi. Käytössä ovara-eräajossa
-  (hakukohderyhmapalvelu.siirtotiedosto.ajastus.siirtotiedosto-app), jonka tuloste (stdout ja stderr)
-  päätyy CloudWatchiin. Kentät ovat samat kuin suorituspalvelun ja atarun ovara-eräajojen JSON-lokeissa:
+  "JSON-muotoinen lokitus, yksi JSON-olio per rivi. Käytössä palvelun sovelluslokissa
+  (hakukohderyhmapalvelu.timbre-config) ja ovara-eräajossa
+  (hakukohderyhmapalvelu.siirtotiedosto.ajastus.siirtotiedosto-app); molempien loki päätyy
+  CloudWatchiin. Kentät ovat samat kuin suorituspalvelun ja atarun JSON-lokeissa:
   time, level, logger, message, lokituskonteksti (timbre/*context*) juuritason kenttinä sekä virheen
   stack_trace rivitaulukkona. Virhe saa stack_trace-kentän vain, kun poikkeus annetaan lokituskutsun
   ensimmäisenä argumenttina. Cloud-basen ovara-metrics-stackin metriikkasuodattimet käyttävät kenttiä

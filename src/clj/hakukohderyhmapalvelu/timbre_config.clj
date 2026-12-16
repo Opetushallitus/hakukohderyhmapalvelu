@@ -3,10 +3,13 @@
             [taoensso.timbre.appenders.core :refer [println-appender]]
             [taoensso.timbre.appenders.3rd-party.rolling :refer [rolling-appender]]
             [timbre-ns-pattern-level]
-            [environ.core :refer [env]])
-  (:import [java.util TimeZone]))
+            [environ.core :refer [env]]
+            [hakukohderyhmapalvelu.json-logging :as json-logging]))
 
-(defn configure-logging! [config]
+(defn configure-logging!
+  "Palvelun sovellusloki: stdout ja päivittäin vaihtuva lokitiedosto, josta loki viedään CloudWatchiin.
+  Rivit kirjoitetaan JSON-muodossa (hakukohderyhmapalvelu.json-logging), yksi olio per rivi."
+  [config]
   (timbre/merge-config!
     {:appenders
                      {:standard-out     {:enabled? false}
@@ -18,6 +21,4 @@
                                            :pattern :daily})}
      :middleware     [(timbre-ns-pattern-level/middleware {"com.zaxxer.hikari.HikariConfig" :debug
                                                            :all                             :info})]
-     :timestamp-opts {:pattern  "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"
-                      :timezone (TimeZone/getTimeZone "Europe/Helsinki")}
-     :output-fn      (partial timbre/default-output-fn {:stacktrace-fonts {}})}))
+     :output-fn      json-logging/json-output-fn}))
